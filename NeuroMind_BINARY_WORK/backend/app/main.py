@@ -74,7 +74,6 @@ async def security_and_trace_headers(request: Request, call_next):
     started = perf_counter()
     if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
         origin = request.headers.get("Origin")
-        logger.warning("ORIGIN DEBUG: origin=%r allowed=%r", origin, settings.origins)
         if origin and origin not in settings.origins:
             return JSONResponse(
                 {"detail": "Request origin is not authorized"},

@@ -12,6 +12,7 @@ from ...core.config import settings
 from ...core.dependencies import get_current_user, require_doctor
 from ...models.entities import *
 from ...ai.llm.report_generator import report_generator
+from ...ai.rag.retriever import rag
 from ...ai.llm.followup import append_followup
 from ...utils.serializers import report_out, prediction_out
 from ...api.v1.ai import authorize
@@ -66,20 +67,37 @@ def generate(assessment_id: str, user=Depends(get_current_user), db: Session = D
 
     try:
         screening_result = prediction_out(prediction)
+        # Retrieve fresh evidence if the saved prediction has none.
+        prediction_data = dict(prediction.prediction_json or {})
+        evidence = prediction_data.get("ragKnowledge") or []
+        if not evidence:
+            evidence = rag.search(
+                db,
+                "dementia risk multimodal cognitive speech screening",
+                top_k=5,
+            )
+            if evidence:
+                prediction_data["ragKnowledge"] = evidence
+                prediction_data["ragStatus"] = "ready"
+                prediction.prediction_json = prediction_data
+                db.add(prediction)
+                db.commit()
+
+        # Generate the report using verified retrieved evidence.
         text = report_generator.generate_report(
             screening_result,
-            prediction.prediction_json.get("shapExplanation", []),
-            prediction.prediction_json.get("ragKnowledge", []),
+            prediction_data.get("shapExplanation", []),
+            evidence,
         )
         text = append_followup(text, screening_result)
         report.ai_report = text
         report.summary = text[:1000]
-        report.evidence_summary = str(prediction.prediction_json.get("ragKnowledge", []))
+        report.evidence_summary = str(evidence)
         report.limitations = "AI-assisted screening output; not a definitive diagnosis."
         report.report_status = ReportStatus.GENERATED
         report.generated_by_model = "Gemini"
         report.model_version = settings.gemini_model
-        replace_report_evidence(db, report.id, prediction.prediction_json.get("ragKnowledge", []))
+        replace_report_evidence(db, report.id, evidence)
         db.commit()
         try:
             patient = db.get(PatientProfile, report.patient_id)

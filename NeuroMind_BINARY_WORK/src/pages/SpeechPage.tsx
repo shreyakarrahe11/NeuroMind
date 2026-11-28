@@ -114,7 +114,7 @@ export const SpeechPage: React.FC = () => {
       audioBlob: blob,
       audioUrl: url,
       fileName: `recorded-speech.${extension}`,
-      durationSeconds: Math.max(10, durationSeconds),
+      durationSeconds: Math.max(0, Math.round(durationSeconds)),
       promptId: selectedPassage?.id || 'reading-passage-1',
       promptType: 'reading',
       fileFormat: extension as 'wav' | 'webm' | 'ogg',

@@ -1,5 +1,7 @@
 import logging
-
+import subprocess
+import tempfile
+from pathlib import Path
 from sqlalchemy import delete, select
 
 from ..core.database import SessionLocal
@@ -31,7 +33,42 @@ def process_speech_assessment(speech_assessment_id, audio_path: str):
         import librosa
 
         with object_storage.local_path(audio_path) as local_audio_path:
-            audio, sample_rate = librosa.load(local_audio_path, sr=16000, mono=True)
+            # Convert browser-recorded WebM/OGG audio into standard WAV.
+            with tempfile.TemporaryDirectory() as temp_dir:
+                wav_path = Path(temp_dir) / "converted_audio.wav"
+
+                try:
+                    subprocess.run(
+                        [
+                            "ffmpeg",
+                            "-y",
+                            "-i", str(local_audio_path),
+                            "-vn",
+                            "-ac", "1",
+                            "-ar", "16000",
+                            "-c:a", "pcm_s16le",
+                            str(wav_path),
+                        ],
+                        check=True,
+                        capture_output=True,
+                        text=True,
+                        timeout=120,
+                    )
+                except FileNotFoundError as exc:
+                    raise RuntimeError(
+                        "FFmpeg is not installed or is not available in PATH."
+                    ) from exc
+                except subprocess.CalledProcessError as exc:
+                    raise ValueError(
+                        f"Audio conversion failed: {exc.stderr[-2000:]}"
+                    ) from exc
+
+                audio, sample_rate = librosa.load(
+                    str(wav_path),
+                    sr=16000,
+                    mono=True,
+                )
+
         if audio.size == 0:
             raise ValueError("Decoded audio is empty")
         acoustic_values = extract_librosa_features(audio, sample_rate)

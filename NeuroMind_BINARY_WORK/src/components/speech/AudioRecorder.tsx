@@ -32,6 +32,7 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const timerIntervalRef = useRef<number | null>(null);
+  const recordingTimerRef = useRef(0);
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
@@ -41,8 +42,16 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
   }, []);
 
   const startRecording = async () => {
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+      setMicPermissionError(
+        'Your browser does not support microphone recording. Please use the latest Chrome browser.'
+      );
+      return;
+    }
     setMicPermissionError(null);
     audioChunksRef.current = [];
+    recordingTimerRef.current = 0;
+    setRecordingTimer(0);
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -63,7 +72,12 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
         const detectedType = mediaRecorder.mimeType || audioChunksRef.current[0]?.type || 'audio/webm';
         const audioBlob = new Blob(audioChunksRef.current, { type: detectedType });
         const audioUrl = URL.createObjectURL(audioBlob);
-        onAudioRecorded(audioBlob, audioUrl, recordingTimer);
+        if (audioBlob.size === 0) {
+          setMicPermissionError('No audio was captured. Please check your microphone and try again.');
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+      }
+      onAudioRecorded(audioBlob, audioUrl, recordingTimerRef.current);
 
         // Stop all audio stream tracks to release microphone
         stream.getTracks().forEach((track) => track.stop());
@@ -76,7 +90,8 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
       if (onRecordingStart) onRecordingStart();
 
       timerIntervalRef.current = window.setInterval(() => {
-        setRecordingTimer((prev) => prev + 1);
+        recordingTimerRef.current += 1;
+        setRecordingTimer(recordingTimerRef.current);
       }, 1000);
     } catch (err) {
       console.error('Microphone access error:', err);
