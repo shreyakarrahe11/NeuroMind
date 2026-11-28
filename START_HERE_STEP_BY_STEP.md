@@ -2,7 +2,7 @@
 
 ## First: download the project
 
-Download `NeuroMind_PRODUCTION_PREPARED_v15.zip` from this chat and extract it on your Windows computer. An easy location is `C:\NeuroMind\NeuroMind_BINARY_WORK\`. The extracted folder should contain `README.md`, `backend/`, `src/`, `training/`, `colab/`, and `docker-compose.production.yml` directly inside it. Do not extract it into another folder with the same project contents nested twice.
+Download `NeuroMind_PRODUCTION_PREPARED_v15.zip` from this chat and extract it on your Windows computer. An easy location is `C:\NeuroMind\`. The extracted folder should contain `PROJECT_README.md`, `backend/`, `src/`, `training/`, `colab/`, and `docker-compose.production.yml` directly inside it. Do not extract it into another folder with the same project contents nested twice.
 
 **Important distinction:** this ZIP includes the website/backend integration and the code to train/package models. It does **not** include the final trained model weights, because those must be produced from your real datasets. Do not use the old `source_checkpoints/best_simple_bilstm_model.pth` as a replacement.
 
@@ -29,7 +29,7 @@ Download `NeuroMind_PRODUCTION_PREPARED_v15.zip` from this chat and extract it o
 
    The `NeuroMind` folder can be called `NeuroMind ` with a trailing space; the notebook finds either by trimming the name. Speech files must be in label/patient/file layout. Patient IDs and labels must align across speech, memory, attention, and lifestyle tables. The fusion pipeline intentionally refuses inconsistent or missing data.
 
-4. Extract the project ZIP on your PC. Open `NeuroMind_BINARY_WORK/colab/NeuroMind_Model_Bundle_Generator.ipynb` in Google Colab using **File → Upload notebook**.
+4. Extract the project ZIP on your PC. Open `colab/NeuroMind_Model_Bundle_Generator.ipynb` in Google Colab using **File → Upload notebook**.
 5. In Colab select **Runtime → Change runtime type → T4 GPU** (or another available GPU).
 6. Run notebook cells from top to bottom. It will install training dependencies, find your datasets, extract Wav2Vec2 features, train the speech BiLSTM-attention encoder, train the multimodal Transformer, validate model compatibility, install model artifacts into the project, and create the model bundle.
 7. At the end, look for this file in Drive:
@@ -54,15 +54,15 @@ Download `NeuroMind_PRODUCTION_PREPARED_v15.zip` from this chat and extract it o
 2. Extract `neuromind-model-bundle.zip` into the project's `ai_models/` folder. The resulting paths must be:
 
    ```text
-   NeuroMind_BINARY_WORK/ai_models/speech/neuromind_speech_bilstm_attention.pt
-   NeuroMind_BINARY_WORK/ai_models/speech/neuromind_speech_bilstm_attention.pt.manifest.json
-   NeuroMind_BINARY_WORK/ai_models/speech/wav2vec2_backbone/...
-   NeuroMind_BINARY_WORK/ai_models/multimodal/neuromind_multimodal_transformer_binary.pt
-   NeuroMind_BINARY_WORK/ai_models/multimodal/neuromind_multimodal_transformer_binary.pt.manifest.json
+   ai_models/speech/neuromind_speech_bilstm_attention.pt
+   ai_models/speech/neuromind_speech_bilstm_attention.pt.manifest.json
+   ai_models/speech/wav2vec2_backbone/...
+   ai_models/multimodal/neuromind_multimodal_transformer_binary.pt
+   ai_models/multimodal/neuromind_multimodal_transformer_binary.pt.manifest.json
    ```
 
    Important: open the model bundle ZIP and extract its **contents** into `ai_models/`; do not create `ai_models/speech/speech/` or `ai_models/multimodal/multimodal/`.
-3. Open PowerShell in `NeuroMind_BINARY_WORK/` and run `npm install`, then `npm run setup`. The setup script creates the local environment files and backend virtual environment. Edit `backend/.env` and set the four model values below. Also set the required database password, authentication settings, and any API key needed for report generation. Do not paste secrets into GitHub or this chat.
+3. Open PowerShell in the project root and run `npm install`, then `npm run setup`. The setup script creates the local environment files and backend virtual environment. Edit `backend/.env` and set the four model values below. Also set the required database password, authentication settings, and any API key needed for report generation. Do not paste secrets into GitHub or this chat.
 
    ```env
    SPEECH_MODEL_PATH=../ai_models/speech/neuromind_speech_bilstm_attention.pt
